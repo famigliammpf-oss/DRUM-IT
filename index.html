@@ -22,6 +22,10 @@
             --text-muted: #94a3b8;
             --radius: 12px;
             --section-badge-width: auto;
+            --a4-width: 210mm;
+            --a4-height: 297mm;
+            --a4-margin-v: 20mm;
+            --a4-margin-h: 15mm;
         }
 
         * {
@@ -292,7 +296,7 @@
             overflow: auto;
             height: 100%;
             display: flex;
-            justify-content: center;
+            justify-content: safe center;
             align-items: flex-start;
             position: relative;
         }
@@ -303,7 +307,9 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            width: 100%;
+            width: max-content;
+            min-width: 210mm;
+            flex-shrink: 0;
         }
 
         .zoom-toolbar {
@@ -353,7 +359,7 @@
         input:focus, select:focus { border-color: var(--primary); }
 
         .badge-item {
-            padding: 4px 10px;
+            padding: 4px 8px;
             border-radius: 6px;
             font-size: 0.75rem;
             font-weight: 700;
@@ -361,7 +367,7 @@
             user-select: none;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 4px;
             border: 1px solid rgba(255, 255, 255, 0.12);
             transition: transform 0.1s, box-shadow 0.2s;
             color: #fff;
@@ -370,6 +376,7 @@
             height: 26px;
             line-height: 1;
             position: relative;
+            vertical-align: middle;
         }
 
         .badge-item.badge-section {
@@ -395,11 +402,22 @@
         }
 
         .card-element-delete {
-            opacity: 0.55;
-            margin-left: 4px;
-            font-size: 0.7rem;
+            opacity: 0.45;
+            margin-left: 2px;
+            font-size: 0.6rem;
+            line-height: 1;
             cursor: pointer;
+            flex-shrink: 0;
             transition: opacity 0.2s, color 0.2s;
+        }
+        .sheet-body .badge-item > .card-element-delete,
+        .sheet-body .text-lyric-badge > .card-element-delete,
+        .sheet-body .measure-badge > .card-element-delete,
+        .sheet-body .repeat-badge > .card-element-delete {
+            position: relative;
+            width: 0;
+            overflow: visible;
+            margin-left: 1px;
         }
 
         .card-element-delete:hover {
@@ -472,7 +490,8 @@
             overflow: hidden;
             min-width: 80px;
             min-height: 60px;
-            max-width: 100%;
+            max-width: calc(180mm - 8px);
+            box-sizing: border-box;
         }
 
         .clipboard-image-badge img {
@@ -489,11 +508,11 @@
             color: #4b5563 !important;
             border: 1.5px dashed #cccccc !important;
             border-radius: 6px;
-            padding: 2px 8px;
+            padding: 2px 6px;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            margin: 2px 4px;
+            gap: 4px;
+            margin: 2px 2px;
             vertical-align: middle;
             font-family: 'Inter', sans-serif;
             font-size: 0.75rem;
@@ -514,7 +533,9 @@
             outline: none;
             padding: 0;
             margin: 0;
-            min-width: 90px;
+            width: 96px;
+            min-width: 60px;
+            max-width: 100%;
         }
 
         .embedded-score-block {
@@ -602,15 +623,37 @@
             background: #ffffff;
             color: #111111;
             width: 210mm;
+            min-width: 210mm;
+            max-width: 210mm;
             min-height: 297mm;
+            flex: 0 0 210mm;
             padding: 20mm 15mm;
+            box-sizing: border-box;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
             border-radius: 4px;
             display: flex;
             flex-direction: column;
             gap: 16px;
             position: relative;
-            max-width: 100%;
+        }
+
+        .a4-margin-guides {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .a4-margin-guides::before {
+            content: '';
+            position: absolute;
+            top: var(--a4-margin-v, 20mm);
+            bottom: var(--a4-margin-v, 20mm);
+            left: var(--a4-margin-h, 15mm);
+            right: var(--a4-margin-h, 15mm);
+            border: 1.5px dashed rgba(0, 168, 181, 0.85);
+            box-sizing: border-box;
+            pointer-events: none;
         }
 
         .sheet-paper.drag-over {
@@ -724,6 +767,9 @@
             min-height: 200mm;
             color: #111;
             width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+            overflow-wrap: break-word;
             position: relative;
             z-index: 1;
         }
@@ -1139,7 +1185,13 @@
             .text-toolbar { overflow-x: auto; }
         }
 
+        @page {
+            size: A4 portrait;
+            margin: 20mm 15mm;
+        }
+
         @media print {
+            .a4-margin-guides { display: none !important; }
             body {
                 background: #fff !important;
                 color: #000 !important;
@@ -1221,7 +1273,9 @@
             .text-lyric-badge input { color: #4b5563 !important; }
             .measure-badge input { color: #ffffff !important; }
             .repeat-badge input { color: #111111 !important; }
-            .clipboard-image-badge { resize: none !important; }
+            .clipboard-image-badge { resize: none !important; max-width: 100% !important; }
+            .sheet-body { width: 100% !important; max-width: 100% !important; }
+            .badge-item, .repeat-badge, .measure-badge, .text-lyric-badge { break-inside: avoid; page-break-inside: avoid; }
         }
     </style>
 </head>
@@ -1396,6 +1450,7 @@
                     </div>
 
                     <div class="sheet-paper" id="sheetPaper" ondragover="handleSheetDragOver(event)" ondragleave="handleSheetDragLeave(event)" ondrop="handleSheetDrop(event)">
+                        <div class="a4-margin-guides no-print" aria-hidden="true"></div>
                         <button type="button" class="line-copy-btn" id="lineCopyBtn" onmousedown="handleLineCopyPaste(event)">
                             <i class="fa-solid fa-copy" id="lineCopyIcon"></i>
                             <span id="lineCopyLabel">Copia Riga</span>
@@ -3015,7 +3070,7 @@
             const sectionWidth = syncSectionBadgesUniformWidth();
 
             const paperClone = document.getElementById('sheetPaper').cloneNode(true);
-            paperClone.querySelectorAll('#lineCopyBtn, .card-delete-btn, .card-element-delete, .drop-indicator, .score-toolbar-top, button').forEach(el => el.remove());
+            paperClone.querySelectorAll('#lineCopyBtn, .a4-margin-guides, .card-delete-btn, .card-element-delete, .drop-indicator, .score-toolbar-top, button').forEach(el => el.remove());
             paperClone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
             paperClone.querySelectorAll('.badge-item').forEach(el => {
                 if (el.dataset.cat === 'sec' || el.classList.contains('badge-section') || isSectionBadgeLabel(el.textContent)) {
@@ -3057,8 +3112,11 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     ${styleBlocks}
     <style>
-        :root { --section-badge-width: ${sectionWidth}; }
+        :root { --section-badge-width: ${sectionWidth}; --a4-width: 210mm; --a4-height: 297mm; --a4-margin-v: 20mm; --a4-margin-h: 15mm; }
+        @page { size: A4 portrait; margin: 20mm 15mm; }
         body { height:auto !important; min-height:100vh; overflow:auto !important; background:#08090d; display:flex; justify-content:center; align-items:flex-start; padding:24px; }
+        .sheet-paper { width:210mm !important; min-width:210mm !important; max-width:210mm !important; padding:20mm 15mm !important; box-sizing:border-box !important; }
+        .sheet-body { width:100% !important; max-width:100% !important; }
         .comp-card, .clipboard-image-badge { resize:none !important; }
     </style>
 </head>
