@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>ABC Drum Score Editor + Cropped Clipboard Copy</title>
+  <script src="https://cdn.jsdelivr.net/npm/abcjs@6.4.4/dist/abcjs-basic-min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 20px;
+    }
+    .app {
+      max-width: 1250px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      background: #1e293b;
+      padding: 14px;
+      border-radius: 10px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    select, input[type="number"], button {
+      background: #334155;
+      color: #fff;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    input[type="number"] {
+      width: 82px;
+      cursor: text;
+    }
+    button.primary { background: #2563eb; border-color: #3b82f6; font-weight: 600; }
+    button.success { background: #059669; border-color: #10b981; font-weight: 600; }
+    button.subtle { background: #1e293b; border-color: #475569; }
+    button.play { background: #7c3aed; border-color: #8b5cf6; font-weight: 600; }
+    button.stop { background: #b91c1c; border-color: #ef4444; font-weight: 600; }
+
+    .score-box {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 8px 12px;
+      overflow-x: auto;
+    }
+
+    .grid-panel {
+      background: #1e293b;
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+    }
+    .grid-title {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+    table.drum-grid {
+      border-collapse: collapse;
+      user-select: none;
+    }
+    table.drum-grid th, table.drum-grid td {
+      border: 1px solid #334155;
+      text-align: center;
+      padding: 0;
+    }
+    table.drum-grid th.inst-col {
+      text-align: left;
+      padding: 6px 10px;
+      font-size: 12px;
+      white-space: nowrap;
+      background: #0f172a;
+      position: sticky;
+      left: 0;
+      z-index: 2;
+    }
+    table.drum-grid th.bar-hdr {
+      font-size: 11px;
+      color: #93c5fd;
+      background: #172554;
+      padding: 4px;
+    }
+    table.drum-grid th.step-hdr {
+      font-size: 10px;
+      color: #94a3b8;
+      width: 26px;
+      padding: 3px 0;
+    }
+    table.drum-grid th.bar-start, table.drum-grid td.bar-start {
+      border-left: 2px solid #60a5fa;
+    }
+    button.cell-btn {
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    button.cell-btn.active-rd  { background: #7c3aed; color: #fff; }
+    button.cell-btn.active-hh  { background: #0284c7; color: #fff; }
+    button.cell-btn.active-sn  { background: #dc2626; color: #fff; }
+    button.cell-btn.active-kk  { background: #16a34a; color: #fff; }
+    button.cell-btn.active-fhh { background: #d97706; color: #fff; }
+
+    /* Pannello cartella JSON + preview */
+    .folder-panel {
+      background: #1e293b;
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .folder-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .folder-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .folder-path {
+      font-size: 12px;
+      color: #93c5fd;
+    }
+    .folder-body {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 820px) {
+      .folder-body { grid-template-columns: 1fr; }
+    }
+    .pattern-list {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .pattern-item {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+      color: #e2e8f0;
+      width: 100%;
+    }
+    .pattern-item:hover {
+      background: #1e293b;
+    }
+    .pattern-item.selected {
+      background: #172554;
+      border-color: #3b82f6;
+      color: #fff;
+      font-weight: 600;
+    }
+    .pattern-empty {
+      font-size: 12px;
+      color: #94a3b8;
+      padding: 10px;
+    }
+    .preview-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .preview-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .preview-score {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 6px;
+      padding: 4px 8px;
+      overflow-x: auto;
+      min-height: 68px;
+    }
+    .preview-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    details.abc-preview {
+      background: #1e293b;
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    pre {
+      margin: 8px 0 0;
+      font-size: 12px;
+      color: #e2e8f0;
+      overflow-x: auto;
+    }
+    .status {
+      font-size: 13px;
+      color: #6ee7b7;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <label>
+        Battute (1–6)
+        <select id="barsSelect">
+          <option value="1">1 battuta</option>
+          <option value="2">2 battute</option>
+          <option value="3">3 battute</option>
+          <option value="4" selected>4 battute</option>
+          <option value="5">5 battute</option>
+          <option value="6">6 battute</option>
+        </select>
+      </label>
+
+      <label>
+        Tempo
+        <select id="timeSigSelect">
+          <option value="4/4" selected>4/4</option>
+          <option value="3/4">3/4</option>
+          <option value="6/8">6/8</option>
+          <option value="5/4">5/4</option>
+          <option value="7/8">7/8</option>
+        </select>
+      </label>
+
+      <label>
+        Risoluzione
+        <select id="resSelect">
+          <option value="8th">Ottavi</option>
+          <option value="16th" selected>Sedicesimi</option>
+          <option value="8th_triplet">Terzine ottavi</option>
+          <option value="16th_triplet">Terzine sedicesimi</option>
+        </select>
+      </label>
+
+      <label>
+        BPM
+        <input type="number" id="bpmInput" min="40" max="260" value="100" />
+      </label>
+
+      <button id="playBtn" class="play">Play</button>
+      <button id="stopBtn" class="stop">Stop</button>
+
+      <button id="clearBtn" class="subtle">Svuota note</button>
+      <button id="presetBtn" class="primary">Carica groove base</button>
+      <button id="saveJsonBtn" class="subtle">Salva JSON</button>
+      <button id="loadJsonBtn" class="subtle">Carica JSON</button>
+      <input type="file" id="jsonFileInput" accept="application/json,.json" hidden />
+      <button id="copyBtn" class="success">Copia partitura (ritagliata)</button>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <div class="score-box">
+      <div id="abcScore"></div>
+    </div>
+
+    <div class="grid-panel">
+      <div class="grid-title">
+        Clicca sulle celle per inserire/rimuovere note (RD = Ride, HH = Hi-Hat, SN = Snare, KK = Kick, FHH = Foot HH):
+      </div>
+      <div id="gridContainer"></div>
+    </div>
+
+    <!-- Pannello Cartella Pattern JSON con Preview -->
+    <div class="folder-panel">
+      <div class="folder-header">
+        <div>
+          <div class="grid-title" style="margin-bottom:2px;">Cartella Pattern JSON &amp; Preview</div>
+          <div id="folderInfo" class="folder-path">Nessuna cartella selezionata.</div>
+        </div>
+        <div class="folder-actions">
+          <button id="pickFolderBtn" class="primary">Scegli cartella</button>
+          <button id="refreshFolderBtn" class="subtle">Aggiorna cartella</button>
+          <input
+            type="file"
+            id="folderFilesInput"
+            webkitdirectory
+            directory
+            multiple
+            accept=".json,application/json"
+            hidden
+          />
+        </div>
+      </div>
+
+      <div class="folder-body">
+        <div id="patternList" class="pattern-list">
+          <div class="pattern-empty">Scegli una cartella per elencare i file .json.</div>
+        </div>
+
+        <div class="preview-card">
+          <div id="previewTitle" style="font-weight:600;font-size:14px;">Nessun pattern selezionato</div>
+          <div id="previewMeta" class="preview-meta">Seleziona un file JSON a sinistra per vederne l'anteprima.</div>
+          <div id="previewScore" class="preview-score"></div>
+          <div class="preview-footer">
+            <button id="applyPreviewBtn" class="success" disabled>Carica nell'editor</button>
+            <button id="previewPlayBtn" class="play" disabled>Ascolta preview</button>
+            <button id="previewStopBtn" class="stop" disabled>Stop preview</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <details class="abc-preview">
+      <summary>Codice ABC generato</summary>
+      <pre id="abcCode"></pre>
+    </details>
+  </div>
+
+  <script>
+    const RES_CONFIG = {
+      "8th": {
+        stepsPerQuarter: 2,
+        unitLength: "1/8",
+        isTriplet: false
+      },
+      "16th": {
+        stepsPerQuarter: 4,
+        unitLength: "1/16",
+        isTriplet: false
+      },
+      "8th_triplet": {
+        stepsPerQuarter: 3,
+        unitLength: "1/8",
+        isTriplet: true
+      },
+      "16th_triplet": {
+        stepsPerQuarter: 6,
+        unitLength: "1/16",
+        isTriplet: true
+      }
+    };
+
+    const INSTRUMENTS = [
+      { key: "rd",  name: "Ride (RD)",    abcNote: "^a", activeClass: "active-rd",  symbol: "×" },
+      { key: "hh",  name: "Hi-Hat (HH)",  abcNote: "^g", activeClass: "active-hh",  symbol: "×" },
+      { key: "sn",  name: "Snare (SN)",   abcNote: "c",  activeClass: "active-sn",  symbol: "●" },
+      { key: "kk",  name: "Kick (KK)",    abcNote: "F",  activeClass: "active-kk",  symbol: "●" },
+      { key: "fhh", name: "Foot HH",      abcNote: "D",  activeClass: "active-fhh", symbol: "×" }
+    ];
+
+    function createEmptyStep() {
+      return { rd: false, hh: false, sn: false, kk: false, fhh: false };
+    }
+
+    function getStepsPerBar(timeSig, resolution) {
+      const [num, den] = timeSig.split("/").map(Number);
+      const quartersPerBar = num * (4 / den);
+      const cfg = RES_CONFIG[resolution] || RES_CONFIG["16th"];
+      return Math.max(1, Math.round(quartersPerBar * cfg.stepsPerQuarter));
+    }
+
+    function getMusicalStepLabels(timeSig, resolution) {
+      const [num, den] = timeSig.split("/").map(Number);
+      const stepsPerBar = getStepsPerBar(timeSig, resolution);
+      const cfg = RES_CONFIG[resolution] || RES_CONFIG["16th"];
+      const labels = [];
+
+      if (den === 8 && num >= 6 && num % 3 === 0) {
+        const beats = num / 3;
+        const subPerBeat = stepsPerBar / beats;
+
+        for (let beat = 0; beat < beats; beat++) {
+          const beatNum = beat + 1;
+          for (let sub = 0; sub < subPerBeat; sub++) {
+            if (sub === 0) {
+              labels.push(String(beatNum));
+            } else if (resolution === "8th") {
+              labels.push(sub === 1 ? "+" : "a");
+            } else if (resolution === "16th") {
+              const map16 = ["", "e", "+", "a", ".", "."];
+              labels.push(map16[sub] || "+");
+            } else if (resolution === "8th_triplet") {
+              labels.push(sub === 1 ? "+" : "a");
+            } else if (resolution === "16th_triplet") {
+              labels.push(String(sub + 1));
+            } else {
+              labels.push("+");
+            }
+          }
+        }
+        return labels;
+      }
+
+      const stepsPerBeat = den === 8 ? cfg.stepsPerQuarter / 2 : cfg.stepsPerQuarter;
+      const safeStepsPerBeat = Math.max(1, Math.round(stepsPerBeat));
+
+      for (let s = 0; s < stepsPerBar; s++) {
+        const beatIndex = Math.floor(s / safeStepsPerBeat);
+        const subIndex = s % safeStepsPerBeat;
+        const beatLabel = String(beatIndex + 1);
+
+        if (subIndex === 0) {
+          labels.push(beatLabel);
+        } else if (resolution === "8th") {
+          labels.push("+");
+        } else if (resolution === "16th") {
+          const sub16 = ["", "e", "+", "a"];
+          labels.push(sub16[subIndex] || "+");
+        } else if (resolution === "8th_triplet") {
+          const sub8t = ["", "+", "a"];
+          labels.push(sub8t[subIndex] || "+");
+        } else if (resolution === "16th_triplet") {
+          const sub16t = ["", "2", "3", "+", "5", "6"];
+          labels.push(sub16t[subIndex] || "+");
+        } else {
+          labels.push("+");
+        }
+      }
+
+      return labels;
+    }
+
+    function getQuarterAndEighthCountLabels(timeSig, resolution) {
+      const [num, den] = timeSig.split("/").map(Number);
+      const stepsPerBar = getStepsPerBar(timeSig, resolution);
+      const cfg = RES_CONFIG[resolution] || RES_CONFIG["16th"];
+      const labels = Array(stepsPerBar).fill("*");
+
+      if (den === 8) {
+        const stepsPerEighth = Math.max(1, Math.round(cfg.stepsPerQuarter / 2));
+        if (num >= 6 && num % 3 === 0) {
+          for (let eighth = 0; eighth < num; eighth++) {
+            const stepIdx = eighth * stepsPerEighth;
+            if (stepIdx < stepsPerBar) {
+              const posInGroup = eighth % 3;
+              if (posInGroup === 0) {
+                labels[stepIdx] = String(Math.floor(eighth / 3) + 1);
+              } else if (posInGroup === 1) {
+                labels[stepIdx] = "+";
+              }
+            }
+          }
+        } else {
+          for (let eighth = 0; eighth < num; eighth++) {
+            const stepIdx = eighth * stepsPerEighth;
+            if (stepIdx < stepsPerBar) {
+              labels[stepIdx] = eighth % 2 === 0
+                ? String(Math.floor(eighth / 2) + 1)
+                : "+";
+            }
+          }
+        }
+        return labels;
+      }
+
+      const stepsPerQuarter = cfg.stepsPerQuarter;
+      for (let q = 0; q < num; q++) {
+        const qStep = q * stepsPerQuarter;
+        if (qStep < stepsPerBar) {
+          labels[qStep] = String(q + 1);
+        }
+        if (stepsPerQuarter % 2 === 0) {
+          const eighthStep = qStep + stepsPerQuarter / 2;
+          if (eighthStep < stepsPerBar) {
+            labels[eighthStep] = "+";
+          }
+        }
+      }
+      return labels;
+    }
+
+    function createEmptyState(bars, stepsPerBar) {
+      return Array.from({ length: bars }, () =>
+        Array.from({ length: stepsPerBar }, () => createEmptyStep())
+      );
+    }
+
+    function applyBasicGroove(state, resolution) {
+      const bars = state.length;
+      const stepsPerBar = state[0]?.length || 8;
+      const stepFactor = Math.max(1, Math.round(stepsPerBar / 8));
+
+      for (let b = 0; b < bars; b++) {
+        for (let s = 0; s < stepsPerBar; s++) {
+          state[b][s].rd = false;
+          state[b][s].hh = (resolution === "8th" || resolution === "8th_triplet")
+            ? true
+            : s % 2 === 0;
+          state[b][s].sn = s === 2 * stepFactor || s === 6 * stepFactor;
+          state[b][s].kk = s === 0 || (b === bars - 1 && s === stepsPerBar - stepFactor);
+          state[b][s].fhh = s === 2 * stepFactor || s === 6 * stepFactor;
+        }
+      }
+    }
+
+    function stepToAbc(stepObj) {
+      const activeNotes = INSTRUMENTS
+        .filter((inst) => stepObj[inst.key])
+        .map((inst) => inst.abcNote);
+
+      if (activeNotes.length === 0) return "z";
+      if (activeNotes.length === 1) return activeNotes[0];
+      return `[${activeNotes.join("")}]`;
+    }
+
+    function buildDrumAbc(state, timeSig, resolution) {
+      const cfg = RES_CONFIG[resolution] || RES_CONFIG["16th"];
+      const countLabels = getQuarterAndEighthCountLabels(timeSig, resolution);
+
+      const header = [
+        "X:1",
+        `M:${timeSig}`,
+        `L:${cfg.unitLength}`,
+        "K:perc",
+        "%%percmap ^a ride-cymbal-1 x",
+        "%%percmap ^g pedal-hi-hat x",
+        "%%percmap c acoustic-snare",
+        "%%percmap F acoustic-bass-drum",
+        "%%percmap D pedal-hi-hat x",
+        "V:1 perc stem=up"
+      ].join("\n");
+
+      const abcBars = [];
+      const lyricBars = [];
+
+      state.forEach((barSteps) => {
+        let out = "";
+        const barLyrics = [];
+        let i = 0;
+
+        while (i < barSteps.length) {
+          if (cfg.isTriplet && i + 3 <= barSteps.length) {
+            const n1 = stepToAbc(barSteps[i]);
+            const n2 = stepToAbc(barSteps[i + 1]);
+            const n3 = stepToAbc(barSteps[i + 2]);
+            out += `(3${n1}${n2}${n3} `;
+            if (n1 !== "z") barLyrics.push(countLabels[i] || "*");
+            if (n2 !== "z") barLyrics.push(countLabels[i + 1] || "*");
+            if (n3 !== "z") barLyrics.push(countLabels[i + 2] || "*");
+            i += 3;
+          } else {
+            const token = stepToAbc(barSteps[i]);
+            out += `${token} `;
+            if (token !== "z") {
+              barLyrics.push(countLabels[i] || "*");
+            }
+            i += 1;
+          }
+        }
+        abcBars.push(out.trim());
+        lyricBars.push(barLyrics.join(" "));
+      });
+
+      const musicLine = `| ${abcBars.join(" | ")} |`;
+      const hasAnyLyrics = lyricBars.some((b) => b.length > 0);
+      if (!hasAnyLyrics) {
+        return `${header}\n${musicLine}`;
+      }
+      const lyricsLine = `w: ${lyricBars.join(" | ")} |`;
+      return `${header}\n${musicLine}\n${lyricsLine}`;
+    }
+
+    function alignUnisonNoteheads(svgElement) {
+      if (!svgElement) return;
+      const noteGroups = svgElement.querySelectorAll("g.abcjs-note");
+      noteGroups.forEach((g) => {
+        const shapes = Array.from(g.querySelectorAll("path, use, ellipse, circle"));
+        if (shapes.length < 2) return;
+
+        const heads = shapes.filter((el) => {
+          const box = el.getBBox();
+          return box.width > 0 && box.width <= 18 && box.height > 0 && box.height <= 16;
+        });
+        if (heads.length < 2) return;
+
+        const centers = heads.map((el) => {
+          const b = el.getBBox();
+          return { el, cx: b.x + b.width / 2 };
+        });
+        const avgX = centers.reduce((acc, item) => acc + item.cx, 0) / centers.length;
+
+        centers.forEach(({ el, cx }) => {
+          if (Math.abs(cx - avgX) <= 14) {
+            const dx = avgX - cx;
+            const currentTransform = el.getAttribute("transform") || "";
+            el.setAttribute("transform", `${currentTransform} translate(${dx.toFixed(2)}, 0)`.trim());
+          }
+        });
+      });
+    }
+
+    async function svgToCroppedCanvas(svgElement, padding = 6, whiteThreshold = 248) {
+      const rect = svgElement.getBoundingClientRect();
+      const width = Math.max(1, Math.ceil(rect.width || svgElement.viewBox?.baseVal?.width || 600));
+      const height = Math.max(1, Math.ceil(rect.height || svgElement.viewBox?.baseVal?.height || 180));
+
+      const cloned = svgElement.cloneNode(true);
+      cloned.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      cloned.setAttribute("width", String(width));
+      cloned.setAttribute("height", String(height));
+
+      const svgString = new XMLSerializer().serializeToString(cloned);
+      const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+
+      try {
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = url;
+        });
+
+        const fullCanvas = document.createElement("canvas");
+        fullCanvas.width = width;
+        fullCanvas.height = height;
+        const ctx = fullCanvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const { data } = ctx.getImageData(0, 0, width, height);
+        let minX = width, minY = height, maxX = -1, maxY = -1;
+
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            const idx = (y * width + x) * 4;
+            const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
+            if (a > 10 && (r < whiteThreshold || g < whiteThreshold || b < whiteThreshold)) {
+              if (x < minX) minX = x;
+              if (y < minY) minY = y;
+              if (x > maxX) maxX = x;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+
+        if (maxX < minX || maxY < minY) return fullCanvas;
+
+        const cropX = Math.max(0, minX - padding);
+        const cropY = Math.max(0, minY - padding);
+        const cropW = Math.min(width - cropX, (maxX - minX + 1) + padding * 2);
+        const cropH = Math.min(height - cropY, (maxY - minY + 1) + padding * 2);
+
+        const cropped = document.createElement("canvas");
+        cropped.width = cropW;
+        cropped.height = cropH;
+        cropped.getContext("2d").drawImage(fullCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+        return cropped;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    async function copyCroppedScoreToClipboard(svgElement, padding = 6) {
+      if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
+        throw new Error("Clipboard API non disponibile (usa HTTPS o localhost).");
+      }
+      const cropped = await svgToCroppedCanvas(svgElement, padding);
+      const blob = await new Promise((resolve, reject) => {
+        cropped.toBlob((b) => (b ? resolve(b) : reject(new Error("Errore creazione PNG"))), "image/png");
+      });
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      return { width: cropped.width, height: cropped.height };
+    }
+
+    function exportPatternToJson(state, timeSig, resolution) {
+  const payload = {
+    bars: state.length,
+    timeSig,
+    resolution,
+    pattern: state
+  };
+  const jsonStr = JSON.stringify(payload, null, 2);
+  const fileName = `drum-pattern-${timeSig.replace("/", "-")}-${resolution}.json`;
+
+  const isEmbedded = window.parent && window.parent !== window;
+  if (isEmbedded) {
+    const msg = { type: "DRUM_PATTERN_SAVE_JSON", fileName, jsonStr, payload };
+    try {
+      window.parent.postMessage(msg, "*");
+    } catch (_err) {}
+    return { fileName, jsonStr, triggered: true, delegatedToParent: true };
+  }
+
+  let blobUrl = null;
+  let triggered = false;
+  try {
+    const blob = new Blob([jsonStr], { type: "application/json" });
+    blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = fileName;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    triggered = true;
+  } catch (_dlErr) {
+    triggered = false;
+  } finally {
+    if (blobUrl) {
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+    }
+  }
+
+  return { fileName, jsonStr, triggered, delegatedToParent: false };
+}
+
+    function normalizeLoadedPattern(data) {
+      if (!data || typeof data !== "object") {
+        throw new Error("File JSON non valido.");
+      }
+      const timeSig = typeof data.timeSig === "string" ? data.timeSig : "4/4";
+      const resolution = RES_CONFIG[data.resolution] ? data.resolution : "16th";
+      const rawBars = Array.isArray(data.pattern) ? data.pattern.length : Number(data.bars);
+      const bars = Math.min(6, Math.max(1, rawBars || 4));
+      const stepsPerBar = getStepsPerBar(timeSig, resolution);
+
+      const normalized = createEmptyState(bars, stepsPerBar);
+      if (Array.isArray(data.pattern)) {
+        for (let b = 0; b < bars; b++) {
+          const barArr = Array.isArray(data.pattern[b]) ? data.pattern[b] : [];
+          for (let s = 0; s < stepsPerBar; s++) {
+            const stepObj = barArr[s] && typeof barArr[s] === "object" ? barArr[s] : {};
+            for (const inst of INSTRUMENTS) {
+              normalized[b][s][inst.key] = Boolean(stepObj[inst.key]);
+            }
+          }
+        }
+      }
+
+      return { bars, timeSig, resolution, pattern: normalized };
+    }
+
+    let audioCtx = null;
+    let noiseBuffer = null;
+    let playTimer = null;
+    let isPlaying = false;
+    let playBarIdx = 0;
+    let playStepIdx = 0;
+    let activePlaySource = () => patternState;
+    let activePlayResolution = () => resSelect.value;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      if (!noiseBuffer) {
+        const len = audioCtx.sampleRate;
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const ch = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          ch[i] = Math.random() * 2 - 1;
+        }
+      }
+    }
+
+    function triggerKick(time) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(145, time);
+      osc.frequency.exponentialRampToValueAtTime(42, time + 0.14);
+
+      gain.gain.setValueAtTime(0.85, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(time);
+      osc.stop(time + 0.23);
+    }
+
+    function triggerSnare(time) {
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = noiseBuffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "highpass";
+      filter.frequency.setValueAtTime(900, time);
+
+      const noiseGain = audioCtx.createGain();
+      noiseGain.gain.setValueAtTime(0.45, time);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(audioCtx.destination);
+      noise.start(time);
+      noise.stop(time + 0.16);
+
+      const body = audioCtx.createOscillator();
+      const bodyGain = audioCtx.createGain();
+      body.type = "triangle";
+      body.frequency.setValueAtTime(185, time);
+      body.frequency.exponentialRampToValueAtTime(95, time + 0.08);
+      bodyGain.gain.setValueAtTime(0.35, time);
+      bodyGain.gain.exponentialRampToValueAtTime(0.001, time + 0.09);
+
+      body.connect(bodyGain);
+      bodyGain.connect(audioCtx.destination);
+      body.start(time);
+      body.stop(time + 0.1);
+    }
+
+    function triggerHiHat(time, isFoot = false) {
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "highpass";
+      filter.frequency.setValueAtTime(isFoot ? 5500 : 7500, time);
+
+      const gain = audioCtx.createGain();
+      const dur = isFoot ? 0.05 : 0.07;
+      gain.gain.setValueAtTime(isFoot ? 0.22 : 0.28, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      src.start(time);
+      src.stop(time + dur + 0.01);
+    }
+
+    function triggerRide(time) {
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(6200, time);
+      filter.Q.setValueAtTime(2.5, time);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.24, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      src.start(time);
+      src.stop(time + 0.29);
+
+      const ping = audioCtx.createOscillator();
+      const pingGain = audioCtx.createGain();
+      ping.type = "sine";
+      ping.frequency.setValueAtTime(520, time);
+      pingGain.gain.setValueAtTime(0.08, time);
+      pingGain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
+
+      ping.connect(pingGain);
+      pingGain.connect(audioCtx.destination);
+      ping.start(time);
+      ping.stop(time + 0.19);
+    }
+
+    function playStepSounds(stepObj, time) {
+      if (stepObj.kk) triggerKick(time);
+      if (stepObj.sn) triggerSnare(time);
+      if (stepObj.hh) triggerHiHat(time, false);
+      if (stepObj.fhh) triggerHiHat(time, true);
+      if (stepObj.rd) triggerRide(time);
+    }
+
+    function getStepIntervalMs(resOverride) {
+      const bpm = Math.min(260, Math.max(40, Number(bpmInput.value) || 100));
+      const cfg = RES_CONFIG[resOverride || resSelect.value] || RES_CONFIG["16th"];
+      const quarterMs = (60 / bpm) * 1000;
+      return quarterMs / cfg.stepsPerQuarter;
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      if (playTimer) {
+        clearTimeout(playTimer);
+        playTimer = null;
+      }
+      playBarIdx = 0;
+      playStepIdx = 0;
+    }
+
+    function scheduleNextStep() {
+      if (!isPlaying) return;
+      const srcPattern = activePlaySource() || [];
+      if (!srcPattern.length) return;
+      const bars = srcPattern.length;
+      const stepsPerBar = srcPattern[0]?.length || 0;
+      if (!stepsPerBar) return;
+
+      if (playBarIdx >= bars) {
+        playBarIdx = 0;
+        playStepIdx = 0;
+      }
+
+      ensureAudioContext();
+      const stepObj = srcPattern[playBarIdx][playStepIdx];
+      if (stepObj) {
+        playStepSounds(stepObj, audioCtx.currentTime);
+      }
+
+      playStepIdx += 1;
+      if (playStepIdx >= stepsPerBar) {
+        playStepIdx = 0;
+        playBarIdx = (playBarIdx + 1) % bars;
+      }
+
+      playTimer = setTimeout(scheduleNextStep, getStepIntervalMs(activePlayResolution()));
+    }
+
+    function startPlayback(sourceGetter, resGetter) {
+      stopPlayback();
+      activePlaySource = sourceGetter || (() => patternState);
+      activePlayResolution = resGetter || (() => resSelect.value);
+      ensureAudioContext();
+      isPlaying = true;
+      playBarIdx = 0;
+      playStepIdx = 0;
+      scheduleNextStep();
+    }
+
+    const barsSelect = document.getElementById("barsSelect");
+    const timeSigSelect = document.getElementById("timeSigSelect");
+    const resSelect = document.getElementById("resSelect");
+    const bpmInput = document.getElementById("bpmInput");
+    const playBtn = document.getElementById("playBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const presetBtn = document.getElementById("presetBtn");
+    const saveJsonBtn = document.getElementById("saveJsonBtn");
+    const loadJsonBtn = document.getElementById("loadJsonBtn");
+    const jsonFileInput = document.getElementById("jsonFileInput");
+    const copyBtn = document.getElementById("copyBtn");
+    const gridContainer = document.getElementById("gridContainer");
+    const abcCodeEl = document.getElementById("abcCode");
+    const statusEl = document.getElementById("status");
+
+    // Elementi pannello cartella + preview
+    const pickFolderBtn = document.getElementById("pickFolderBtn");
+    const refreshFolderBtn = document.getElementById("refreshFolderBtn");
+    const folderFilesInput = document.getElementById("folderFilesInput");
+    const folderInfoEl = document.getElementById("folderInfo");
+    const patternListEl = document.getElementById("patternList");
+    const previewTitleEl = document.getElementById("previewTitle");
+    const previewMetaEl = document.getElementById("previewMeta");
+    const previewScoreEl = document.getElementById("previewScore");
+    const applyPreviewBtn = document.getElementById("applyPreviewBtn");
+    const previewPlayBtn = document.getElementById("previewPlayBtn");
+    const previewStopBtn = document.getElementById("previewStopBtn");
+
+    const LAST_FOLDER_STORAGE_KEY = "drum_editor_last_folder_name";
+    let dirHandleRef = null;
+    let folderItems = []; // { name, loaded }
+    let selectedPreviewItem = null;
+
+    let patternState = [];
+
+    function renderGrid() {
+      const bars = patternState.length;
+      const stepsPerBar = patternState[0]?.length || 0;
+      const stepLabels = getMusicalStepLabels(timeSigSelect.value, resSelect.value);
+
+      const table = document.createElement("table");
+      table.className = "drum-grid";
+
+      const barRow = document.createElement("tr");
+      const cornerTh = document.createElement("th");
+      cornerTh.className = "inst-col";
+      cornerTh.textContent = "Strumento";
+      barRow.appendChild(cornerTh);
+
+      for (let b = 0; b < bars; b++) {
+        const th = document.createElement("th");
+        th.className = `bar-hdr ${b > 0 ? "bar-start" : ""}`;
+        th.colSpan = stepsPerBar;
+        th.textContent = `Battuta ${b + 1}`;
+        barRow.appendChild(th);
+      }
+      table.appendChild(barRow);
+
+      const stepRow = document.createElement("tr");
+      const emptyTh = document.createElement("th");
+      emptyTh.className = "inst-col";
+      stepRow.appendChild(emptyTh);
+
+      for (let b = 0; b < bars; b++) {
+        for (let s = 0; s < stepsPerBar; s++) {
+          const th = document.createElement("th");
+          th.className = `step-hdr ${s === 0 && b > 0 ? "bar-start" : ""}`;
+          th.textContent = stepLabels[s] ?? String(s + 1);
+          stepRow.appendChild(th);
+        }
+      }
+      table.appendChild(stepRow);
+
+      for (const inst of INSTRUMENTS) {
+        const tr = document.createElement("tr");
+        const nameTh = document.createElement("th");
+        nameTh.className = "inst-col";
+        nameTh.textContent = inst.name;
+        tr.appendChild(nameTh);
+
+        for (let b = 0; b < bars; b++) {
+          for (let s = 0; s < stepsPerBar; s++) {
+            const td = document.createElement("td");
+            if (s === 0 && b > 0) td.className = "bar-start";
+
+            const btn = document.createElement("button");
+            btn.type = "button";
+            const isActive = patternState[b][s][inst.key];
+            btn.className = `cell-btn ${isActive ? inst.activeClass : ""}`;
+            btn.textContent = isActive ? inst.symbol : "";
+            btn.title = `Battuta ${b + 1}, step ${stepLabels[s] ?? (s + 1)} — ${inst.name}`;
+
+            btn.addEventListener("click", () => {
+              patternState[b][s][inst.key] = !patternState[b][s][inst.key];
+              syncAll();
+            });
+
+            td.appendChild(btn);
+            tr.appendChild(td);
+          }
+        }
+        table.appendChild(tr);
+      }
+
+      gridContainer.innerHTML = "";
+      gridContainer.appendChild(table);
+    }
+
+    function renderAbc() {
+      const timeSig = timeSigSelect.value;
+      const resolution = resSelect.value;
+      const abcText = buildDrumAbc(patternState, timeSig, resolution);
+      abcCodeEl.textContent = abcText;
+
+      ABCJS.renderAbc("abcScore", abcText, {
+        responsive: "resize",
+        paddingtop: 2,
+        paddingbottom: 2,
+        paddingleft: 4,
+        paddingright: 4,
+        staffwidth: Math.max(420, patternState.length * (patternState[0]?.length || 8) * 26)
+      });
+
+      const svgEl = document.querySelector("#abcScore svg");
+      alignUnisonNoteheads(svgEl);
+    }
+
+    function syncAll() {
+      renderGrid();
+      renderAbc();
+    }
+
+    function rebuildState(withGroove = true) {
+      const bars = Number(barsSelect.value);
+      const stepsPerBar = getStepsPerBar(timeSigSelect.value, resSelect.value);
+      patternState = createEmptyState(bars, stepsPerBar);
+      if (withGroove) {
+        applyBasicGroove(patternState, resSelect.value);
+      }
+      syncAll();
+    }
+
+    function countActiveNotes(loaded) {
+      let total = 0;
+      for (const bar of loaded.pattern) {
+        for (const step of bar) {
+          for (const inst of INSTRUMENTS) {
+            if (step[inst.key]) total += 1;
+          }
+        }
+      }
+      return total;
+    }
+
+    function renderPatternList() {
+      patternListEl.innerHTML = "";
+      if (!folderItems.length) {
+        const empty = document.createElement("div");
+        empty.className = "pattern-empty";
+        empty.textContent = "Nessun file .json trovato nella cartella.";
+        patternListEl.appendChild(empty);
+        return;
+      }
+
+      folderItems.forEach((item, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `pattern-item ${selectedPreviewItem === item ? "selected" : ""}`;
+        btn.textContent = `${idx + 1}. ${item.name} (${item.loaded.bars} batt., ${item.loaded.timeSig})`;
+        btn.addEventListener("click", () => selectPreviewItem(item));
+        patternListEl.appendChild(btn);
+      });
+    }
+
+    function selectPreviewItem(item) {
+      selectedPreviewItem = item;
+      renderPatternList();
+
+      if (!item) {
+        previewTitleEl.textContent = "Nessun pattern selezionato";
+        previewMetaEl.textContent = "Seleziona un file JSON a sinistra per vederne l'anteprima.";
+        previewScoreEl.innerHTML = "";
+        applyPreviewBtn.disabled = true;
+        previewPlayBtn.disabled = true;
+        previewStopBtn.disabled = true;
+        return;
+      }
+
+      const { name, loaded } = item;
+      const notesCount = countActiveNotes(loaded);
+      previewTitleEl.textContent = name;
+      previewMetaEl.textContent =
+        `Battute: ${loaded.bars} | Tempo: ${loaded.timeSig} | Risoluzione: ${loaded.resolution} | Note attive: ${notesCount}`;
+
+      const abcPreview = buildDrumAbc(loaded.pattern, loaded.timeSig, loaded.resolution);
+      ABCJS.renderAbc("previewScore", abcPreview, {
+        responsive: "resize",
+        paddingtop: 2,
+        paddingbottom: 2,
+        paddingleft: 4,
+        paddingright: 4,
+        scale: 0.85
+      });
+      const svgEl = document.querySelector("#previewScore svg");
+      alignUnisonNoteheads(svgEl);
+
+      applyPreviewBtn.disabled = false;
+      previewPlayBtn.disabled = false;
+      previewStopBtn.disabled = false;
+    }
+
+    async function loadJsonFilesList(fileEntries) {
+      const parsedItems = [];
+      for (const entry of fileEntries) {
+        if (!entry.name.toLowerCase().endsWith(".json")) continue;
+        try {
+          const text = await entry.getText();
+          const json = JSON.parse(text);
+          const loaded = normalizeLoadedPattern(json);
+          parsedItems.push({ name: entry.name, loaded });
+        } catch (_err) {
+          // Ignora JSON non validi nella cartella
+        }
+      }
+      parsedItems.sort((a, b) => a.name.localeCompare(b.name));
+      folderItems = parsedItems;
+      renderPatternList();
+      if (folderItems.length > 0) {
+        selectPreviewItem(folderItems[0]);
+      } else {
+        selectPreviewItem(null);
+      }
+    }
+
+    async function readDirectoryHandle(handle) {
+      const entries = [];
+      for await (const [name, child] of handle.entries()) {
+        if (child.kind === "file" && name.toLowerCase().endsWith(".json")) {
+          entries.push({
+            name,
+            getText: async () => {
+              const f = await child.getFile();
+              return f.text();
+            }
+          });
+        }
+      }
+      await loadJsonFilesList(entries);
+    }
+
+    function restoreRememberedFolderName() {
+      try {
+        const savedName = localStorage.getItem(LAST_FOLDER_STORAGE_KEY);
+        if (savedName) {
+          folderInfoEl.textContent = `Ultima cartella memorizzata: "${savedName}" (riclicca "Scegli cartella" per riaprirla).`;
+        }
+      } catch (_err) {}
+    }
+
+    pickFolderBtn.addEventListener("click", async () => {
+      if (typeof window.showDirectoryPicker === "function") {
+        try {
+          const handle = await window.showDirectoryPicker();
+          dirHandleRef = handle;
+          try {
+            localStorage.setItem(LAST_FOLDER_STORAGE_KEY, handle.name);
+          } catch (_err) {}
+          folderInfoEl.textContent = `Cartella attiva: "${handle.name}"`;
+          await readDirectoryHandle(handle);
+          statusEl.textContent = `Cartella "${handle.name}" caricata (${folderItems.length} pattern).`;
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            statusEl.textContent = "Selezione cartella annullata.";
+            return;
+          }
+        }
+      }
+
+      folderFilesInput.value = "";
+      folderFilesInput.click();
+    });
+
+    refreshFolderBtn.addEventListener("click", async () => {
+      if (dirHandleRef) {
+        await readDirectoryHandle(dirHandleRef);
+        statusEl.textContent = `Cartella "${dirHandleRef.name}" aggiornata (${folderItems.length} pattern).`;
+      } else {
+        folderFilesInput.value = "";
+        folderFilesInput.click();
+      }
+    });
+
+    folderFilesInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const firstRel = files[0].webkitRelativePath || "";
+      const folderName = firstRel.includes("/") ? firstRel.split("/")[0] : "Cartella selezionata";
+      try {
+        localStorage.setItem(LAST_FOLDER_STORAGE_KEY, folderName);
+      } catch (_err) {}
+      folderInfoEl.textContent = `Cartella selezionata: "${folderName}"`;
+
+      const entries = files.map((file) => ({
+        name: file.name,
+        getText: () => file.text()
+      }));
+      await loadJsonFilesList(entries);
+      statusEl.textContent = `Caricati ${folderItems.length} file JSON da "${folderName}".`;
+    });
+
+    applyPreviewBtn.addEventListener("click", () => {
+      if (!selectedPreviewItem) return;
+      if (isPlaying) stopPlayback();
+      const { name, loaded } = selectedPreviewItem;
+      barsSelect.value = String(loaded.bars);
+      timeSigSelect.value = loaded.timeSig;
+      resSelect.value = loaded.resolution;
+      patternState = loaded.pattern.map((bar) => bar.map((step) => ({ ...step })));
+      syncAll();
+      statusEl.textContent = `Pattern "${name}" caricato nell'editor.`;
+    });
+
+    previewPlayBtn.addEventListener("click", () => {
+      if (!selectedPreviewItem) return;
+      startPlayback(
+        () => selectedPreviewItem.loaded.pattern,
+        () => selectedPreviewItem.loaded.resolution
+      );
+      statusEl.textContent = `Preview in riproduzione: "${selectedPreviewItem.name}".`;
+    });
+
+    previewStopBtn.addEventListener("click", () => {
+      stopPlayback();
+      statusEl.textContent = "Riproduzione fermata.";
+    });
+
+    playBtn.addEventListener("click", () => {
+      startPlayback(() => patternState, () => resSelect.value);
+      statusEl.textContent = `Riproduzione avviata a ${bpmInput.value || 100} BPM.`;
+    });
+
+    stopBtn.addEventListener("click", () => {
+      stopPlayback();
+      statusEl.textContent = "Riproduzione fermata.";
+    });
+
+    barsSelect.addEventListener("change", () => {
+      if (isPlaying) stopPlayback();
+      rebuildState(true);
+    });
+    timeSigSelect.addEventListener("change", () => {
+      if (isPlaying) stopPlayback();
+      rebuildState(true);
+    });
+    resSelect.addEventListener("change", () => {
+      if (isPlaying) stopPlayback();
+      rebuildState(true);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      rebuildState(false);
+      statusEl.textContent = "Griglia svuotata: clicca sulle celle per inserire le note.";
+    });
+
+    presetBtn.addEventListener("click", () => {
+      rebuildState(true);
+      statusEl.textContent = "Groove base caricato.";
+    });
+
+    saveJsonBtn.addEventListener("click", async () => {
+      try {
+        const { fileName, jsonStr, triggered } = exportPatternToJson(
+          patternState,
+          timeSigSelect.value,
+          resSelect.value
+        );
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(jsonStr);
+            statusEl.textContent = triggered
+              ? `Download avviato (${fileName}) e JSON copiato negli appunti.`
+              : `Download bloccato dal frame: JSON copiato negli appunti (${fileName}).`;
+            return;
+          } catch (_clipErr) {}
+        }
+        statusEl.textContent = triggered
+          ? `Download avviato: "${fileName}".`
+          : `Download bloccato dal frame per "${fileName}".`;
+      } catch (err) {
+        statusEl.textContent = `Errore salvataggio JSON: ${err.message}`;
+      }
+    });
+
+    loadJsonBtn.addEventListener("click", () => {
+      jsonFileInput.value = "";
+      jsonFileInput.click();
+    });
+
+    jsonFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const loaded = normalizeLoadedPattern(parsed);
+        barsSelect.value = String(loaded.bars);
+        timeSigSelect.value = loaded.timeSig;
+        resSelect.value = loaded.resolution;
+        patternState = loaded.pattern;
+        syncAll();
+        statusEl.textContent = `Pattern caricato da "${file.name}".`;
+      } catch (err) {
+        statusEl.textContent = `Errore caricamento JSON: ${err.message}`;
+      }
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        const svgEl = document.querySelector("#abcScore svg");
+        if (!svgEl) throw new Error("Nessuna partitura SVG trovata.");
+        const size = await copyCroppedScoreToClipboard(svgEl, 6);
+        statusEl.textContent = `Copiata negli appunti (ritagliata a ${size.width}×${size.height} px).`;
+      } catch (err) {
+        statusEl.textContent = `Errore copia: ${err.message}`;
+      }
+    });
+
+    restoreRememberedFolderName();
+    rebuildState(true);
+  </script>
+</body>
+</html>

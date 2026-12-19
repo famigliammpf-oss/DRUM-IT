@@ -1,0 +1,223 @@
+{
+  "configVersion": 2,
+  "badgeCategories": {
+    "sec": [
+      {
+        "id": "sample_sec",
+        "label": "INTRO",
+        "color": "#6366f1",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1791926928451",
+        "label": "STROFA",
+        "color": "#64748b",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1791926937132",
+        "label": "RIT",
+        "color": "#10b981",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1791926975420",
+        "label": "SOLO",
+        "color": "#f97316",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1791926990764",
+        "label": "OBBLIGATO",
+        "color": "#64748b",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1791927006855",
+        "label": "BRIDGE",
+        "color": "#f97316",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1792014828191",
+        "label": "𝄆   𝄇",
+        "color": "#ffffff",
+        "icon": "",
+        "outline": true
+      },
+      {
+        "id": "b_1792014834773",
+        "label": "🔴 STOP",
+        "color": "#ffffff",
+        "icon": "",
+        "outline": true
+      },
+      {
+        "id": "b_1792307008216",
+        "label": "𝄆",
+        "color": "#ffffff",
+        "icon": "",
+        "outline": true
+      },
+      {
+        "id": "b_1792307022156",
+        "label": "𝄇",
+        "color": "#ffffff",
+        "icon": "",
+        "outline": true
+      },
+      {
+        "id": "b_1791927015878",
+        "label": "FINE",
+        "color": "#6366f1",
+        "icon": "",
+        "outline": false
+      }
+    ],
+    "inst": [
+      {
+        "id": "b_1791927106082",
+        "label": "VOCE",
+        "color": "#3b82f6",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1791927096400",
+        "label": "PIANO",
+        "color": "#3b82f6",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1791927045376",
+        "label": "DRUM",
+        "color": "#3b82f6",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1791927146135",
+        "label": "CHITARRA",
+        "color": "#3b82f6",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1791927156026",
+        "label": "BASSO",
+        "color": "#3b82f6",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1792015026764",
+        "label": "TUTTI",
+        "color": "#3b82f6",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1792256336389",
+        "label": "TROMBA",
+        "color": "#3b82f6",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1792256357563",
+        "label": "SAX",
+        "color": "#3b82f6",
+        "icon": "",
+        "outline": false
+      }
+    ],
+    "drum": [
+      {
+        "id": "sample_drum",
+        "label": "⭕",
+        "color": "#22c55e",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1792014723751",
+        "label": "❌",
+        "color": "#22c55e",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1792014745656",
+        "label": "▼",
+        "color": "#22c55e",
+        "icon": "",
+        "outline": false
+      },
+      {
+        "id": "b_1792014758172",
+        "label": "◆",
+        "color": "#22c55e",
+        "icon": "",
+        "outline": false
+      }
+    ],
+    "dyn": [
+      {
+        "id": "b_1791927318415",
+        "label": "p",
+        "color": "#ffffff",
+        "icon": "",
+        "outline": true
+      },
+      {
+        "id": "b_1791927334636",
+        "label": "mf",
+        "color": "#ffffff",
+        "icon": "",
+        "outline": true
+      },
+      {
+        "id": "b_1792014908493",
+        "label": "Crescendo",
+        "color": "#ffffff",
+        "icon": "",
+        "outline": true
+      },
+      {
+        "id": "b_1792014921400",
+        "label": "Diminuendo",
+        "color": "#ffffff",
+        "icon": "",
+        "outline": true
+      },
+      {
+        "id": "b_1797668722355",
+        "label": "f",
+        "color": "#ffffff",
+        "icon": "",
+        "outline": true
+      },
+      {
+        "id": "b_1797668730052",
+        "label": "ff",
+        "color": "#ffffff",
+        "icon": "",
+        "outline": true
+      }
+    ]
+  },
+  "customCardsTemplates": [
+    {
+      "id": "preset_std",
+      "name": "CARD STD",
+      "elements": []
+    }
+  ]
+}
